@@ -27,7 +27,11 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          # v3/v4 default was `tools platform-tools`; Google removed `tools`.
+          # Pin only a valid package to avoid sdkmanager exit 1.
+          packages: platform-tools
 
       - name: Cache Gradle
         uses: actions/cache@v4
