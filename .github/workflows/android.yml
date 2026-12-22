@@ -64,7 +64,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: FFTool
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/Freefiretool/app/keystore.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/FFTool/app/keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
