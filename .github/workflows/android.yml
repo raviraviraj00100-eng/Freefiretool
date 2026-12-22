@@ -29,25 +29,20 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          # v3/v4 default was `tools platform-tools`; Google removed `tools`.
-          # Pin only a valid package to avoid sdkmanager exit 1.
           packages: platform-tools
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
+          gradle-version: '8.7'
+          cache-disabled: false
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Install Android platform & build-tools
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace --no-daemon
 
       - name: Decode keystore (release only)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -66,7 +61,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease --stacktrace \
+          gradle assembleRelease --stacktrace --no-daemon \
             -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
