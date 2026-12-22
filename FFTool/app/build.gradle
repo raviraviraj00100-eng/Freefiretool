@@ -1,6 +1,11 @@
+plugins {
+    id 'com.android.application'
+}
+
 android {
     namespace 'com.fftool'
     compileSdk 34
+
     defaultConfig {
         applicationId "com.fftool"
         minSdk 26
@@ -8,11 +13,20 @@ android {
         versionCode 1
         versionName "1.0"
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
 }
+
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
 }
