@@ -25,7 +25,7 @@ jobs:
             ROOT="$GITHUB_WORKSPACE/FFTool"
           else
             echo "No settings.gradle found. Dumping tree:"
-            find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -name "settings.gradle*" -o -name "build.gradle*" | sed "s#$GITHUB_WORKSPACE/##"
+            find "$GITHUB_WORKSPACE" -maxdepth 3 -type f \( -name "settings.gradle*" -o -name "build.gradle*" \) | sed "s#$GITHUB_WORKSPACE/##"
             exit 1
           fi
           echo "root=$ROOT" >> "$GITHUB_OUTPUT"
@@ -37,10 +37,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.6 (system gradle, pinned)
         uses: gradle/actions/setup-gradle@v3
         with:
+          gradle-version: '8.6'
           gradle-home-cache-cleanup: true
+
+      - name: Verify gradle version
+        run: gradle --version
 
       - name: Dump project files (debug)
         working-directory: ${{ steps.locate.outputs.root }}
@@ -51,8 +55,6 @@ jobs:
           cat build.gradle 2>/dev/null || cat build.gradle.kts 2>/dev/null || echo "MISSING"
           echo "=== app/build.gradle (top 30) ==="
           head -30 app/build.gradle 2>/dev/null || head -30 app/build.gradle.kts 2>/dev/null || echo "MISSING"
-          echo "=== gradle-wrapper.properties ==="
-          cat gradle/wrapper/gradle-wrapper.properties 2>/dev/null || echo "MISSING"
           echo "=== tree (depth 2) ==="
           find . -maxdepth 2 -type f | sort
 
@@ -61,18 +63,9 @@ jobs:
           rm -rf ~/.gradle/caches/*/plugin-resolution/ || true
           rm -rf ~/.gradle/caches/transforms-* || true
 
-      - name: Ensure wrapper is executable (and exists)
-        working-directory: ${{ steps.locate.outputs.root }}
-        run: |
-          if [ ! -f ./gradlew ]; then
-            echo "gradlew missing — regenerating"
-            gradle wrapper --gradle-version 8.6
-          fi
-          chmod +x ./gradlew
-
       - name: Build debug APK
         working-directory: ${{ steps.locate.outputs.root }}
-        run: ./gradlew assembleDebug --no-daemon --refresh-dependencies --stacktrace
+        run: gradle assembleDebug --no-daemon --refresh-dependencies --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
