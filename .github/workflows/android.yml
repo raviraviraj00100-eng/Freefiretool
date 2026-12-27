@@ -21,21 +21,13 @@ jobs:
         run: |
           set -euo pipefail
           WS="$GITHUB_WORKSPACE"
-
           SETTINGS=$(find "$WS" -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -not -path "*/build/*" -not -path "*/.gradle/*" | head -n 1 || true)
-
-          if [ -n "$SETTINGS" ]; then
-            ROOT=$(dirname "$SETTINGS")
-          else
-            BUILD_FILE=$(find "$WS" -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -not -path "*/build/*" -not -path "*/.gradle/*" | head -n 1 || true)
-            if [ -z "$BUILD_FILE" ]; then
-              echo "::error::No settings.gradle or build.gradle found"
-              find "$WS" -maxdepth 4 -type f | sed "s#$WS/##" | sort
-              exit 1
-            fi
-            ROOT=$(dirname "$BUILD_FILE")
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::No settings.gradle found"
+            find "$WS" -maxdepth 4 -type f | sed "s#$WS/##" | sort
+            exit 1
           fi
-
+          ROOT=$(dirname "$SETTINGS")
           echo "root=$ROOT" >> "$GITHUB_OUTPUT"
           echo "Gradle root: $ROOT"
 
@@ -65,8 +57,7 @@ jobs:
           rm -rf ~/.gradle/caches/transforms-* || true
 
       - name: Build debug APK
-        run: |
-          gradle -p "${{ steps.locate.outputs.root }}" assembleDebug --no-daemon --refresh-dependencies --stacktrace
+        run: gradle -p "${{ steps.locate.outputs.root }}" assembleDebug --no-daemon --refresh-dependencies --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
