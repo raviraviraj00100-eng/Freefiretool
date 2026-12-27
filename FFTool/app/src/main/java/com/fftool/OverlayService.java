@@ -25,6 +25,10 @@ public class OverlayService extends Service {
     private boolean menuVisible = true;
     private boolean captureStarted = false;
 
+    public static OverlayService get() {
+        return instance;
+    }
+
     public static ScreenCapture getCapture() {
         return instance == null ? null : instance.capture;
     }
@@ -35,17 +39,24 @@ public class OverlayService extends Service {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         // foreground notification
-        NotificationManager nm = getSystemService(NotificationManager.class);
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        Notification n;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel ch = new NotificationChannel(
                     "ff", "FFTool", NotificationManager.IMPORTANCE_LOW);
-            nm.createNotificationChannel(ch);
+            if (nm != null) nm.createNotificationChannel(ch);
+            n = new Notification.Builder(this, "ff")
+                    .setContentTitle("FFTool running")
+                    .setContentText("Aim / ESP active")
+                    .setSmallIcon(android.R.drawable.ic_menu_info_details)
+                    .build();
+        } else {
+            n = new Notification.Builder(this)
+                    .setContentTitle("FFTool running")
+                    .setContentText("Aim / ESP active")
+                    .setSmallIcon(android.R.drawable.ic_menu_info_details)
+                    .build();
         }
-        Notification n = new Notification.Builder(this, "ff")
-                .setContentTitle("FFTool running")
-                .setContentText("Aim / ESP active")
-                .setSmallIcon(android.R.drawable.ic_menu_info_details)
-                .build();
         startForeground(1, n);
 
         esp = new EspView(this);
@@ -96,12 +107,12 @@ public class OverlayService extends Service {
         aim.setOnCheckedChangeListener((v, on) -> Config.aimEnabled = on);
         root.addView(aim);
 
-        Switch esp = new Switch(this);
-        esp.setText("ESP");
-        esp.setTextColor(0xFFFFFFFF);
-        esp.setChecked(Config.espEnabled);
-        esp.setOnCheckedChangeListener((v, on) -> Config.espEnabled = on);
-        root.addView(esp);
+        Switch espSw = new Switch(this);
+        espSw.setText("ESP");
+        espSw.setTextColor(0xFFFFFFFF);
+        espSw.setChecked(Config.espEnabled);
+        espSw.setOnCheckedChangeListener((v, on) -> Config.espEnabled = on);
+        root.addView(espSw);
 
         TextView fovLbl = new TextView(this);
         fovLbl.setText("FOV: " + Config.fovRadius);
@@ -148,7 +159,12 @@ public class OverlayService extends Service {
         super.onDestroy();
         instance = null;
         capture.stop();
-        if (esp != null) { esp.stop(); wm.removeView(esp); }
-        if (menu != null) wm.removeView(menu);
+        if (esp != null) {
+            try { esp.stop(); } catch (Exception ignored) {}
+            try { wm.removeView(esp); } catch (Exception ignored) {}
+        }
+        if (menu != null) {
+            try { wm.removeView(menu); } catch (Exception ignored) {}
+        }
     }
 }
